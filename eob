@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bio-Inspired Pattern Simulation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f9;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        #controls {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        select, input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #canvas-container {
+            text-align: center;
+            margin-top: 20px;
+        }
+        canvas {
+            border: 1px solid #ddd;
+            background-color: #fff;
+        }
+        #output {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 15px;
+            background-color: #e7f3ff;
+            border-left: 5px solid #2196F3;
+            border-radius: 4px;
+        }
+        .mode-specific {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>Bio-Inspired Pattern Simulation</h1>
+    <div id="controls">
+        <label for="mode">Select Mode:</label>
+        <select id="mode">
+            <option value="dna">DNA Barcoding</option>
+            <option value="honeycomb">Honeycomb Fractal</option>
+            <option value="spidersilk">Spider Silk</option>
+        </select>
+
+        <!-- DNA Barcoding Specific -->
+        <div id="dna-controls" class="mode-specific">
+            <label for="species">Species Name:</label>
+            <input type="text" id="species" placeholder="e.g., Homo sapiens">
+        </div>
+
+        <!-- Honeycomb Fractal Specific -->
+        <div id="honeycomb-controls" class="mode-specific">
+            <label for="seal-id">Seal ID:</label>
+            <input type="text" id="seal-id" placeholder="e.g., Seal123">
+
+            <label for="fractal-depth">Fractal Depth:</label>
+            <input type="text" id="fractal-depth" placeholder="e.g., 3" value="3">
+        </div>
+
+        <!-- Spider Silk Specific -->
+        <div id="spidersilk-controls" class="mode-specific">
+            <label for="thread-id">Thread ID:</label>
+            <input type="text" id="thread-id" placeholder="e.g., Thread456">
+
+            <label for="thread-density">Thread Density:</label>
+            <input type="text" id="thread-density" placeholder="e.g., 5" value="5">
+        </div>
+
+        <button id="generate">Generate Pattern</button>
+        <button id="verify">Verify Output</button>
+        <button id="resimulate">Re-Simulate</button>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="pattern-canvas" width="600" height="400"></canvas>
+    </div>
+
+    <div id="output"></div>
+
+    <script>
+        const canvas = document.getElementById('pattern-canvas');
+        const ctx = canvas.getContext('2d');
+        const modeSelect = document.getElementById('mode');
+        const generateBtn = document.getElementById('generate');
+        const verifyBtn = document.getElementById('verify');
+        const resimulateBtn = document.getElementById('resimulate');
+        const outputDiv = document.getElementById('output');
+
+        // Show/hide mode-specific controls
+        modeSelect.addEventListener('change', () => {
+            document.querySelectorAll('.mode-specific').forEach(el => el.style.display = 'none');
+            const selected = document.getElementById(`${modeSelect.value}-controls`);
+            if (selected) selected.style.display = 'block';
+        });
+
+        // Initial display
+        modeSelect.dispatchEvent(new Event('change'));
+
+        // Simple hash function for verification
+        function simpleHash(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = (hash << 5) - hash + str.charCodeAt(i);
+                hash |= 0; // Convert to 32bit integer
+            }
+            return hash.toString(16);
+        }
+
+        // DNA Barcoding Functions
+        function generateDNAPattern() {
+            const species = document.getElementById('species').value.trim();
+            if (!species) return alert('Please enter a species name.');
+
+            // Fixed DNA mappings
+            const mappings = {
+                'A': '11',
+                'T': '00',
+                'C': '01',
+                'G': '10'
+            };
+
+            // Convert species to binary (simple: char codes to binary)
+            let binary = '';
+            for (let char of species) {
+                binary += char.charCodeAt(0).toString(2).padStart(8, '0');
+            }
+
+            // Map binary to DNA bases
+            let dnaSequence = '';
+            for (let i = 0; i < binary.length; i += 2) {
+                const pair = binary.slice(i, i + 2);
+                const base = Object.keys(mappings).find(k => mappings[k] === pair);
+                dnaSequence += base || '?';
+            }
+
+            // Draw on canvas: colored blocks for each base
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const blockSize = canvas.width / Math.min(dnaSequence.length, 50); // Limit to fit
+            const colors = { A: 'red', T: 'blue', C: 'green', G: 'yellow', '?': 'gray' };
+            for (let i = 0; i < dnaSequence.length; i++) {
+                ctx.fillStyle = colors[dnaSequence[i]] || 'black';
+                ctx.fillRect(i * blockSize, 0, blockSize, canvas.height);
+            }
+
+            // Store for verification
+            canvas.dataset.dnaSequence = dnaSequence;
+            canvas.dataset.speciesHash = simpleHash(species);
+
+            outputDiv.innerHTML = `Generated DNA Sequence: ${dnaSequence.substring(0, 50)}...`;
+        }
+
+        function verifyDNA() {
+            const storedSequence = canvas.dataset.dnaSequence;
+            const storedHash = canvas.dataset.speciesHash;
+            if (!storedSequence) return alert('Generate a pattern first.');
+
+            // Simulate database match
+            const inputSpecies = document.getElementById('species').value.trim();
+            const inputHash = simpleHash(inputSpecies);
+            const match = inputHash === storedHash ? 'Match found in database.' : 'No match in database.';
+            outputDiv.innerHTML = `Verification: ${match}<br>Sequence: ${storedSequence.substring(0, 50)}...`;
+        }
+
+        // Honeycomb Fractal Functions
+        function generateHoneycombPattern() {
+            const sealId = document.getElementById('seal-id').value.trim();
+            if (!sealId) return alert('Please enter a seal ID.');
+
+            const depth = parseInt(document.getElementById('fractal-depth').value) || 3;
+
+            // Draw recursive hexagons
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawHexagon(canvas.width / 2, canvas.height / 2, 100, depth);
+
+            function drawHexagon(x, y, size, d) {
+                if (d <= 0) return;
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    ctx.lineTo(x + size * Math.cos(i * Math.PI / 3), y + size * Math.sin(i * Math.PI / 3));
+                }
+                ctx.closePath();
+                ctx.strokeStyle = 'blue';
+                ctx.stroke();
+
+                // Recurse smaller hexagons
+                const smallerSize = size / 3;
+                for (let i = 0; i < 6; i++) {
+                    const nx = x + (size * 2 / 3) * Math.cos(i * Math.PI / 3);
+                    const ny = y + (size * 2 / 3) * Math.sin(i * Math.PI / 3);
+                    drawHexagon(nx, ny, smallerSize, d - 1);
+                }
+            }
+
+            // Store hash for tamper detection
+            canvas.dataset.sealHash = simpleHash(sealId + depth);
+
+            outputDiv.innerHTML = `Generated Honeycomb Fractal for Seal ID: ${sealId}`;
+        }
+
+        function verifyHoneycomb() {
+            const storedHash = canvas.dataset.sealHash;
+            if (!storedHash) return alert('Generate a pattern first.');
+
+            const inputSeal = document.getElementById('seal-id').value.trim();
+            const inputDepth = parseInt(document.getElementById('fractal-depth').value) || 3;
+            const inputHash = simpleHash(inputSeal + inputDepth);
+            const status = inputHash === storedHash ? 'No tampering detected.' : 'Tampering detected.';
+            outputDiv.innerHTML = `Verification: ${status}`;
+        }
+
+        // Spider Silk Functions
+        function generateSpiderSilkPattern() {
+            const threadId = document.getElementById('thread-id').value.trim();
+            if (!threadId) return alert('Please enter a thread ID.');
+
+            const density = parseInt(document.getElementById('thread-density').value) || 5;
+
+            // Draw thread-like lines
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = 'purple';
+            for (let i = 0; i < density * 10; i++) {
+                ctx.beginPath();
+                ctx.moveTo(Math.random() * canvas.width, Math.random() * canvas.height);
+                ctx.quadraticCurveTo(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * canvas.width, Math.random() * canvas.height);
+                ctx.stroke();
+            }
+
+            // Store hash for uniqueness
+            canvas.dataset.threadHash = simpleHash(threadId + density);
+
+            outputDiv.innerHTML = `Generated Spider Silk Pattern for Thread ID: ${threadId}`;
+        }
+
+        function verifySpiderSilk() {
+            const storedHash = canvas.dataset.threadHash;
+            if (!storedHash) return alert('Generate a pattern first.');
+
+            const inputThread = document.getElementById('thread-id').value.trim();
+            const inputDensity = parseInt(document.getElementById('thread-density').value) || 5;
+            const inputHash = simpleHash(inputThread + inputDensity);
+            const status = inputHash === storedHash ? 'Unique ID validated.' : 'ID validation failed.';
+            outputDiv.innerHTML = `Verification: ${status}`;
+        }
+
+        // Event Listeners
+        generateBtn.addEventListener('click', () => {
+            const mode = modeSelect.value;
+            if (mode === 'dna') generateDNAPattern();
+            else if (mode === 'honeycomb') generateHoneycombPattern();
+            else if (mode === 'spidersilk') generateSpiderSilkPattern();
+        });
+
+        verifyBtn.addEventListener('click', () => {
+            const mode = modeSelect.value;
+            if (mode === 'dna') verifyDNA();
+            else if (mode === 'honeycomb') verifyHoneycomb();
+            else if (mode === 'spidersilk') verifySpiderSilk();
+        });
+
+        resimulateBtn.addEventListener('click', () => {
+            generateBtn.click(); // Re-generate with current inputs
+        });
+    </script>
+</body>
+</html>
